@@ -17,7 +17,7 @@ namespace NowKit
             Directory.CreateDirectory(dir);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            string[] only = args.Length > 2 ? args[2].Split(',') : null;
+            string[] only = args.Length > 2 && !args[2].StartsWith("--") ? args[2].Split(',') : null;   // --en 만 줘도 모든 페이지
             string keepTheme = Kit.Get("theme", "auto");
             I18n.Init(args.Contains("--en") ? "en" : "ko");
             try
@@ -34,9 +34,10 @@ namespace NowKit
                         f.ShowPage(k); Pump(500);
                         beforeShot?.Invoke(f, k); Pump(300);
                         if (args.Contains("--dump")) File.WriteAllText(Path.Combine(dir, Kit.Meta.Name + "-" + k + "-" + th + ".txt"), Dump(f, 0));
-                        using (var bmp = new Bitmap(f.Width, f.Height))
+                        var r = Frame(f);
+                        using (var bmp = new Bitmap(r.Width, r.Height))
                         {
-                            using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(f.Location, Point.Empty, f.Size);
+                            using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
                             bmp.Save(Path.Combine(dir, Kit.Meta.Name + "-" + k + "-" + th + ".png"), ImageFormat.Png);
                         }
                     }
@@ -44,6 +45,14 @@ namespace NowKit
                 }
             }
             finally { Kit.Set("theme", keepTheme); }
+        }
+        // Windows 10 · 11 의 보이지 않는 크기 조절 테두리(그림자 영역)를 빼고 실제 창 테두리만
+        [System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
+        struct RECT { public int L, T, R, B; }
+        static Rectangle Frame(Form f)
+        {
+            try { if (DwmGetWindowAttribute(f.Handle, 9, out var r, 16) == 0 && r.R > r.L) return Rectangle.FromLTRB(r.L, r.T, r.R, r.B); } catch { }
+            return f.Bounds;
         }
         static string Dump(Control c, int d)
         {

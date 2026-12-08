@@ -178,3 +178,8 @@ DISM 이 실패했습니다 (코드 {0}).	DISM failed (code {0}).
 ── 같은 파일 {0}개 · 낭비 {1}	── {0} identical files · {1} wasted
 폴더가 없습니다: {0}	Folder not found: {0}
 {0} · 파일 {1}개	{0} · {1} files
+비교 중… {0} / {1}	Comparing… {0} / {1}
+정크 정리 {0} (건너뜀 {1})	Junk cleanup {0} (skipped {1})
+중복 파일 {0}개 지움	Deleted {0} duplicate files
+하드 링크로 합침 {0}개	Merged {0} into hard links
+프로그램 제거 실행 {0}	Started uninstalling {0}

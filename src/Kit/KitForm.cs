@@ -63,11 +63,13 @@ namespace NowKit
             FormClosing += (s, e) =>
             {
                 // 자체 자동 업데이트: 받아 둔 새 버전이 있으면 창을 닫을 때 조용히 설치
-                if (e.CloseReason == CloseReason.UserClosing && Updater.Pending != null && Updater.AutoInstall && !_rebuilding) Updater.ApplyPending(false);
+                if (!e.Cancel && e.CloseReason == CloseReason.UserClosing && Updater.Pending != null && Updater.AutoInstall && !_rebuilding) Updater.ApplyPending(false);
             };
         }
         bool _rebuilding;
         public void MarkRebuilding() => _rebuilding = true;
+        /// <summary>테마 · 언어 변경으로 창을 다시 만드는 중 (닫기를 막으면 안 됨)</summary>
+        protected bool Rebuilding => _rebuilding;
 
         protected override bool HandlesDpi => true;
         protected override void OnMonitorDpi(int dpi, bool atOpen)
@@ -140,7 +142,7 @@ namespace NowKit
         public static void Row(TCard c, string label, Control v)
         {
             var t = T.Cur;
-            var l = new Label { Text = label, AutoSize = true, ForeColor = t.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(9), T.Dpi(10), T.Dpi(4)) };
+            var l = new Label { Text = label, AutoSize = true, ForeColor = t.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(v is Label ? 3 : 9), T.Dpi(10), T.Dpi(4)) };
             v.Margin = new Padding(0, T.Dpi(3), 0, T.Dpi(3));
             int r = c.Body.RowCount++;
             c.Body.Controls.Add(l, 0, r); c.Body.Controls.Add(v, 1, r);

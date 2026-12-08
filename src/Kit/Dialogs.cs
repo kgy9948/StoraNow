@@ -12,9 +12,11 @@ namespace NowKit
 {
     public static class Dialogs
     {
-        sealed class Box : ThemedForm
+        public sealed class Box : ThemedForm
         {
             public int Result = -1;
+            /// <summary>버튼을 눌렀을 때 닫아도 되는지 (false 면 그대로 둠)</summary>
+            public Func<int, bool> CanClose;
             public readonly FlowLayoutPanel Body;
             readonly FlowLayoutPanel _btns;
             public Box(string title, int width)
@@ -38,7 +40,7 @@ namespace NowKit
             public TButton AddButton(string text, int result, BtnKind kind)
             {
                 var b = new TButton(text, kind) { Margin = new Padding(T.Dpi(6), 0, 0, 0) };
-                b.Click += (s, e) => { Result = result; Close(); };
+                b.Click += (s, e) => { if (result >= 0 && CanClose != null && !CanClose(result)) return; Result = result; Close(); };
                 _btns.Controls.Add(b);
                 return b;
             }
@@ -72,6 +74,9 @@ namespace NowKit
                 return b.Result;
             }
         }
+
+        /// <summary>직접 꾸미는 대화 상자 (build 에서 b.Body 에 컨트롤을 넣음). 첫 버튼이 기본</summary>
+        public static int Custom(IWin32Window owner, string title, string text, string[] buttons, Action<Box> build, int width = 560) => Show(owner, title, text, buttons, 0, false, width, build);
 
         public static void Info(IWin32Window owner, string text, string title = null) => Show(owner, title, text, new[] { "확인" }, 0);
         public static void Error(IWin32Window owner, string text, string title = null) => Show(owner, title ?? "오류", text, new[] { "확인" }, 0);

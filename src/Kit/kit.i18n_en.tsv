@@ -98,3 +98,7 @@ GitHub 요청 한도를 넘었습니다. 잠시 뒤 다시 확인하세요	GitHu
 닫기	Close
 예	Yes
 아니요	No
+{0} 은(는) 저장 장치 · 메모리 · 시스템 설정을 다루기 때문에 관리자 권한이 필요합니다.	{0} works with storage, memory and system settings, so it needs administrator rights.
+권한 요청(UAC)을 허용해야 실행할 수 있습니다.	Allow the permission request (UAC) to run it.
+받은 크기가 맞지 않습니다 ({0} / {1})	The downloaded size does not match ({0} / {1})
+{0}개 지움	Deleted {0}
