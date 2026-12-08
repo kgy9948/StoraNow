@@ -1,0 +1,180 @@
+# StoraNow 영어 표 (한국어<TAB>English). 공용 문구는 Kit/kit.i18n_en.tsv
+저장 공간 정리	Storage cleaner
+한눈에	Overview
+정크 정리	Junk cleanup
+중복 파일	Duplicates
+큰 파일	Large files
+안 쓰는 파일	Unused files
+프로그램	Programs
+폴더 지도	Folder map
+임시 파일 (사용자)	Temporary files (user)
+%TEMP% 의 하루 넘은 파일	Files in %TEMP% older than a day
+임시 파일 (Windows)	Temporary files (Windows)
+C:\\Windows\\Temp 의 하루 넘은 파일	Files in C:\\Windows\\Temp older than a day
+휴지통	Recycle Bin
+모든 드라이브의 휴지통 비우기	Empty the Recycle Bin on every drive
+썸네일 캐시	Thumbnail cache
+탐색기 미리보기 그림 캐시 (다시 만들어짐, 사용 중인 파일은 건너뜀)	Explorer preview cache (rebuilt automatically; files in use are skipped)
+Windows 업데이트 받은 파일	Windows Update downloads
+SoftwareDistribution\\Download — 설치를 마친 업데이트 파일	SoftwareDistribution\\Download — already installed update files
+배달 최적화 캐시	Delivery Optimization cache
+다른 PC 와 업데이트를 나누려고 둔 파일	Files kept to share updates with other PCs
+오류 보고서	Error reports
+Windows 오류 보고(WER) 기록 · 대기열	Windows Error Reporting (WER) archive and queue
+오래된 Windows 기록	Old Windows logs
+Windows\\Logs · Panther · CBS 의 7일 넘은 .log/.etl/.cab	.log/.etl/.cab older than 7 days in Windows\\Logs, Panther and CBS
+덤프	Dumps
+메모리 · 크래시 덤프	Memory and crash dumps
+MEMORY.DMP · Minidump · LiveKernelReports · 앱 CrashDumps — 문제 분석에 쓰지 않는다면 필요 없음	MEMORY.DMP, Minidump, LiveKernelReports, app CrashDumps — not needed unless you are debugging
+앱 캐시	App caches
+브라우저 캐시	Browser caches
+Chrome · Edge · Brave · Whale · Opera · Vivaldi · Firefox 의 캐시 (로그인 · 방문 기록은 그대로)	Caches of Chrome, Edge, Brave, Whale, Opera, Vivaldi, Firefox (logins and history are kept)
+Discord · Slack · Teams · VS Code · Notion · Spotify 의 캐시	Caches of Discord, Slack, Teams, VS Code, Notion, Spotify
+그래픽 셰이더 캐시	Shader caches
+DirectX · NVIDIA · AMD · Intel 셰이더 캐시 (게임 첫 실행이 잠깐 느려질 수 있음)	DirectX, NVIDIA, AMD, Intel shader caches (first game launch may be a bit slower)
+개발	Development
+개발 도구 캐시	Developer tool caches
+npm · pip · NuGet http · yarn · Gradle 받은 파일 캐시 (다시 받아짐)	npm, pip, NuGet http, yarn, Gradle download caches (downloaded again when needed)
+이전 Windows 설치 (Windows.old)	Previous Windows installation (Windows.old)
+Windows 업그레이드 전 설치본 — 지우면 이전 버전으로 되돌릴 수 없음	The installation before your last upgrade — you can't roll back after deleting it
+관리자 권한이 없어 일부만 검사	partly scanned (no administrator rights)
+내 폴더 (바탕 화면 · 문서 · 받은 파일 · 사진 · 동영상 · 음악)	My folders (Desktop, Documents, Downloads, Pictures, Videos, Music)
+{0} 드라이브 전체	All of drive {0}
+폴더 고르기…	Choose a folder…
+검사할 폴더를 고르세요	Choose a folder to scan
+1 KB 이상	1 KB or more
+1 MB 이상	1 MB or more
+10 MB 이상	10 MB or more
+50 MB 이상	50 MB or more
+100 MB 이상	100 MB or more
+500 MB 이상	500 MB or more
+1 GB 이상	1 GB or more
+휴지통으로 보냅니다 (되살릴 수 있음)	move them to the Recycle Bin (can be restored)
+영구히 삭제합니다 (되살릴 수 없음)	delete them permanently (cannot be restored)
+파일 {0}개 ({1}) 를 {2}.	{0} files ({1}) — {2}.
+휴지통으로	To Recycle Bin
+삭제	Delete
+지우는 중	Deleting
+저장 공간	Storage
+드라이브마다 남은 공간과, 무엇이 공간을 차지하는지 확인하고 정리합니다.	See the free space on each drive and what is using it, then clean up.
+{0} 남음 · 전체 {1} · {2}	{0} free of {1} · {2}
+{0} 사용 중 ({1}%)	{0} used ({1}%)
+빠른 정리	Quick cleanup
+임시 파일 · 캐시 · 오류 보고서 · 업데이트 찌꺼기처럼 지워도 되는 파일	Files that are safe to delete: temp files, caches, error reports, update leftovers
+지울 수 있는 파일 {0} (선택한 항목 {1})	{0} can be removed ({1} in selected items)
+아직 검사하지 않았습니다.	Not scanned yet.
+정크 정리 열기	Open junk cleanup
+지금 검사	Scan now
+더 찾아보기	Find more
+프로그램 크기	Program sizes
+항목	Item
+크기	Size
+파일	Files
+설명	Description
+지워도 되는 파일만 고릅니다. 사용 중인 파일은 건너뜁니다.	Only files that are safe to delete. Files in use are skipped.
+ (관리자 권한이 없어 일부 항목은 검사만 됩니다)	 (without administrator rights some items can only be scanned)
+검사	Scan
+정리	Clean
+Windows 구성 요소 정리	Windows component cleanup
+선택한 항목 {0}개 · {1} 정리 가능	{0} items selected · {1} can be cleaned
+'검사' 를 누르면 지울 수 있는 크기를 계산합니다.	Press 'Scan' to calculate how much can be removed.
+정크 검사	Junk scan
+{0}개 항목 · {1} 를 정리합니다. 이 파일들은 휴지통을 거치지 않고 바로 지워집니다.	Clean {0} items ({1}). These files are deleted directly, not moved to the Recycle Bin.
+Windows.old 를 지우면 이전 Windows 로 되돌릴 수 없습니다.	After deleting Windows.old you can't go back to the previous Windows.
+정리 중	Cleaning
+{0} 를 확보했습니다.	Freed {0}.
+사용 중이거나 권한이 없는 파일 {0}개는 건너뛰었습니다.	Skipped {0} files that are in use or not accessible.
+관리자 권한이 필요합니다.	Administrator rights are required.
+Windows 가 보관 중인 업데이트 이전 구성 요소를 정리합니다 (DISM /StartComponentCleanup).\n몇 분에서 수십 분 걸릴 수 있고, 정리한 업데이트는 제거할 수 없게 됩니다.	Removes superseded components kept by Windows (DISM /StartComponentCleanup).\nThis can take from a few minutes to half an hour, and cleaned updates can no longer be uninstalled.
+시작	Start
+구성 요소 정리	Component cleanup
+DISM 실행 중… (창을 닫지 마세요)	Running DISM… (don't close this window)
+구성 요소 정리를 마쳤습니다.	Component cleanup finished.
+DISM 이 실패했습니다 (코드 {0}).	DISM failed (code {0}).
+수정한 날	Modified
+폴더	Folder
+내용이 완전히 같은 파일을 찾습니다 (크기 → 앞뒤 일부 → 전체 해시 비교). 그룹마다 하나는 꼭 남깁니다.	Finds files with identical content (size → head/tail → full hash). One file of each group is always kept.
+자동 선택	Auto select
+선택 지우기	Delete selected
+하드 링크로 합치기	Merge as hard links
+같은 파일 {0}개 · 낭비 {1}	{0} identical files · {1} wasted
+검사 범위와 최소 크기를 고르고 '검사' 를 누르세요.	Choose where to look and a minimum size, then press 'Scan'.
+중복 묶음 {0}개 · 낭비 {1}	{0} duplicate groups · {1} wasted
+선택 {0}개 ({1})	{0} selected ({1})
+중복 파일 검사	Duplicate scan
+파일 목록 만드는 중…	Listing files…
+비교 중…	Comparing…
+선택한 {0}개 파일을 남는 파일의 하드 링크로 바꿉니다. 내용은 그대로 보이지만 공간은 한 번만 차지합니다.\n(같은 드라이브에서만 됩니다. 한쪽을 고치면 다른 쪽도 함께 바뀝니다)	Replace the {0} selected files with hard links to the kept file. They look the same but take space only once.\n(Same drive only. Editing one changes the others too.)
+합치기	Merge
+{0}개 파일을 하드 링크로 합쳤습니다.	Merged {0} files as hard links.
+어떤 묶음은 모든 파일이 선택되어 있습니다. 그 묶음에서는 첫 파일 하나를 남깁니다.	Some groups have every file selected. The first file of those groups will be kept.
+계속	Continue
+마지막 수정	Last modified
+3개월 넘게	Over 3 months
+6개월 넘게	Over 6 months
+1년 넘게	Over 1 year
+2년 넘게	Over 2 years
+3년 넘게	Over 3 years
+위치 열기	Show location
+검사 범위를 고르고 '검사' 를 누르세요.	Choose where to look, then press 'Scan'.
+{0}개 · {1}	{0} files · {1}
+폴더 {0}개 확인 · {1}	{0} folders checked · {1}
+공간을 많이 차지하는 파일을 큰 순서대로 보여 줍니다 (최대 1,000개). 두 번 누르면 위치를 엽니다.	The biggest files first (up to 1,000). Double-click to show the file.
+오랫동안 열거나 고치지 않은 파일과, 받은 파일 폴더에 남은 오래된 설치 파일을 찾습니다.	Finds files you haven't changed in a long time, plus old installers left in Downloads.
+이름	Name
+마지막 사용	Last used
+설치한 날	Installed
+게시자	Publisher
+버전	Version
+설치된 프로그램의 크기와 마지막으로 쓴 때(Prefetch 기록)를 보여 줍니다. 오래 안 쓴 큰 프로그램부터 정리해 보세요.	Size and last use (from Prefetch) of installed programs. Start with big programs you haven't used in a while.
+새로 고침	Refresh
+제거	Uninstall
+설치 폴더 열기	Open install folder
+불러오는 중…	Loading…
+프로그램 {0}개 · 크기를 아는 것 합계 {1}	{0} programs · {1} total (where size is known)
+목록에서 지울 프로그램을 고르세요.	Select a program in the list first.
+이 프로그램은 제거 명령이 등록되어 있지 않습니다.	This program has no registered uninstaller.
+{0} 의 제거 프로그램을 실행합니다.	Run the uninstaller of {0}.
+{0} 제거 중… (제거 창의 안내를 따르세요)	Uninstalling {0}… (follow the uninstaller window)
+차지하는 비율	Share
+폴더마다 차지하는 크기. 두 번 누르면 들어가고, 한 번 훑은 드라이브는 바로바로 열립니다.	How much space each folder uses. Double-click to go in; once a drive is scanned, folders open instantly.
+폴더…	Folder…
+위로	Up
+다시 훑기	Rescan
+탐색기에서 열기	Open in Explorer
+'다시 훑기' 를 누르면 이 위치의 폴더 크기를 계산합니다.	Press 'Rescan' to calculate folder sizes here.
+(이 폴더의 파일)	(files in this folder)
+{0} · 파일 {1}개 · {2} 에 훑음	{0} · {1} files · scanned at {2}
+폴더 크기 계산	Calculating folder sizes
+열기	Open
+이 폴더에서 큰 파일 찾기	Find large files here
+지우기	Deleting
+중복 · 큰 파일 · 안 쓰는 파일을 지울 때	When deleting duplicates, large or unused files
+휴지통으로 보내기 (되살릴 수 있음)	Move to the Recycle Bin (can be restored)
+정크 정리는 다시 만들어지는 임시 파일만 다루므로 휴지통을 거치지 않고 바로 지웁니다.	Junk cleanup only removes files that are recreated, so it deletes them directly.
+'마지막 사용' 을 판단하는 기준	How 'last used' is decided
+마지막으로 연 시간(접근 시간)도 따지기	Also use the last opened time (access time)
+기본은 마지막으로 고친 때만 봅니다. 백신 · 검색 색인이 파일을 읽을 때도 접근 시간이 바뀌어서, 켜면 거의 모든 파일이 최근에 쓴 것으로 보일 수 있습니다.	By default only the last modified time is used. Antivirus and search indexing also change access times, so with this on almost every file may look recently used.
+알 수 없는 명령: {0}	Unknown command: {0}
+취소했습니다.	Cancelled.
+사용법: storanow <명령> [옵션] [--json] [-q] [-y]	Usage: storanow <command> [options] [--json] [-q] [-y]
+드라이브별 사용량	Usage per drive
+정크 검사 (--clean: 정리, --all: 기본 해제 항목 포함)	Junk scan (--clean: clean, --all: include items that are off by default)
+오래 안 쓴 파일 (--access: 접근 시간도 따짐)	Files not used in a long time (--access: also use access time)
+중복 파일 묶음	Duplicate file groups
+하위 폴더 크기	Sizes of subfolders
+설치된 프로그램 크기 · 마지막 사용	Installed program sizes and last use
+폴더를 주지 않으면 내 폴더(바탕 화면 · 문서 · 받은 파일 · 사진 · 동영상 · 음악)를 검사합니다.	Without a folder, your folders (Desktop, Documents, Downloads, Pictures, Videos, Music) are scanned.
+정크 정리 항목 이름: 	Junk item ids: 
+드라이브	Drive
+전체	Total
+사용	Used
+남음	Free
+합계 {0} · 정리하려면 --clean	Total {0} · add --clean to clean
+{0} 를 정리할까요?	Clean {0}?
+{0}: 관리자 권한이 없어 건너뜀	{0}: skipped (no administrator rights)
+{0} 확보 · 건너뜀 {1}개	Freed {0} · skipped {1}
+경로	Path
+── 같은 파일 {0}개 · 낭비 {1}	── {0} identical files · {1} wasted
+폴더가 없습니다: {0}	Folder not found: {0}
+{0} · 파일 {1}개	{0} · {1} files

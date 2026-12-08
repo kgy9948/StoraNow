@@ -1,0 +1,100 @@
+# NowKit 공용 영어 표 (ReNow 표에서 가져온 것 + 공용 문자열)
+자동 (Windows 언어)	Auto (Windows language)
+확인 중…	Checking…
+언어	Language
+심플 다크	Simple dark
+심플 라이트	Simple light
+깔끔한 평면 · 다크 (기본)	Clean flat · dark (default)
+깔끔한 평면 · 라이트 (기본)	Clean flat · light (default)
+분 전	 min ago
+시간 전	 h ago
+설정 폴더 열기	Open settings folder
+오류	Error
+업데이트	Updates
+릴리스 태그에서 버전을 읽지 못했습니다: 	Couldn't read a version from the release tag: 
+GitHub 요청 한도를 넘었습니다. 잠시 뒤 다시 확인하세요	GitHub rate limit reached. Try again in a little while
+새 버전 v	New version v
+지금 확인	Check now
+',' 또는 ']' 필요	',' or ']' expected
+',' 또는 '}' 필요	',' or '}' expected
+':' 필요	':' expected
+JSON 끝	end of JSON
+Ubuntu · Yaru 다크	Ubuntu · Yaru dark
+Windows 10 · 다크	Windows 10 · Dark
+Windows 10 · 라이트	Windows 10 · Light
+Windows 11 · Fluent 다크	Windows 11 · Fluent dark
+macOS · Liquid Glass 다크	macOS · Liquid Glass dark
+기본	Basic
+기본 다크	Basic dark
+닫히지 않은 문자열	Unterminated string
+라이트	Light
+라이트 다크	Light dark
+리퀴드	Liquid
+리퀴드 다크	Liquid dark
+모던 다크	Modern dark
+모던 라이트	Modern light
+문자열 필요	String expected
+설정	Settings
+알 수 없는 값 @	Unknown value @
+오픈소스	Open source
+오픈소스 다크	Open source dark
+올드	Old
+정보	Info
+취소	Cancel
+클래식	Classic
+테마	Theme
+화면	Screen
+확인	OK
+이 명령은 관리자 권한이 필요합니다. 관리자 권한 터미널에서 다시 실행하세요.	This command needs administrator rights. Run it again from an administrator terminal.
+준비 중…	Preparing…
+년 전	 years ago
+개월 전	 months ago
+일 전	 days ago
+시간 전	 hours ago
+분 전	 minutes ago
+창을 닫으면 자동으로 설치됩니다.	It installs automatically when you close the window.
+새 버전 v{0} 를 받아 두었습니다. {1}	New version v{0} is downloaded. {1}
+지금 업데이트	Update now
+변경 내역	Changelog
+변경 내역이 없습니다.	No changelog.
+{0} 의 화면 · 언어 · 업데이트	Look, language and updates for {0}
+설정	Settings
+화면	Appearance
+테마	Theme
+언어	Language
+자동 (Windows 따라감)	Auto (follow Windows)
+심플 라이트	Simple Light
+심플 다크	Simple Dark
+자동 (Windows 언어)	Auto (Windows language)
+한국어	한국어
+기본은 '자동' — Windows 의 밝은/어두운 모드를 따라 심플 라이트 · 심플 다크로 바뀝니다.	Default is 'Auto' — follows Windows light/dark mode with Simple Light / Simple Dark.
+자동 · 심플 라이트 · 심플 다크 외에 추가 테마를 고를 수 있습니다.	Besides Auto, Simple Light and Simple Dark you can pick extra themes.
+업데이트	Updates
+GitHub 릴리스에서 새 버전을 확인합니다	Checks GitHub releases for new versions
+자동으로 확인 (하루 한 번)	Check automatically (once a day)
+받아 둔 새 버전을 창을 닫을 때 자동 설치	Install the downloaded update when the window closes
+지금 확인	Check now
+확인 중…	Checking…
+지금 버전 v{0}	Current version v{0}
+확인 실패: {0}	Check failed: {0}
+새 버전 v{0} 준비됨	New version v{0} ready
+최신 버전입니다 (v{0})	Up to date (v{0})
+정보	About
+웹사이트	Website
+설정 폴더 열기	Open settings folder
+NAMU.LABS · Now 시리즈 · MIT 라이선스	NAMU.LABS · Now series · MIT License
+설정 · 기록 위치: 	Settings and logs: 
+아직 릴리스가 없습니다	No release yet
+응답 시간 초과	Timed out
+이 릴리스에 설치 파일이 없습니다	This release has no installer
+GitHub 요청 한도를 넘었습니다. 잠시 뒤 다시 확인하세요	GitHub rate limit reached. Try again later
+확인	OK
+취소	Cancel
+오류	Error
+예상하지 못한 오류가 났습니다.	An unexpected error occurred.
+관리자 권한	Administrator
+포터블	Portable
+적용	Apply
+닫기	Close
+예	Yes
+아니요	No
