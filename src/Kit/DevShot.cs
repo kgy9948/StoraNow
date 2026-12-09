@@ -11,8 +11,12 @@ namespace NowKit
 {
     public static class DevShot
     {
+        /// <summary>찍는 중 (권한 안내 같은 환경 알림 숨김)</summary>
+        public static bool On;
+
         public static void Run(string[] args, Func<KitForm> make, Action<KitForm, string> beforeShot = null)
         {
+            On = true;
             string dir = args[1];
             Directory.CreateDirectory(dir);
             Application.EnableVisualStyles();
@@ -34,17 +38,39 @@ namespace NowKit
                         f.ShowPage(k); Pump(500);
                         beforeShot?.Invoke(f, k); Pump(300);
                         if (args.Contains("--dump")) File.WriteAllText(Path.Combine(dir, Kit.Meta.Name + "-" + k + "-" + th + ".txt"), Dump(f, 0));
-                        var r = Frame(f);
-                        using (var bmp = new Bitmap(r.Width, r.Height))
+                        Shot(f, Path.Combine(dir, Kit.Meta.Name + "-" + k + "-" + th + ".png"));
+                        if (!args.Contains("--dlg")) continue;
+                        foreach (var d in f.DevDialogs(k))
                         {
-                            using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
-                            bmp.Save(Path.Combine(dir, Kit.Meta.Name + "-" + k + "-" + th + ".png"), ImageFormat.Png);
+                            // 대화 상자는 모달이라 타이머가 그 안에서 찍고 닫음
+                            var path = Path.Combine(dir, Kit.Meta.Name + "-" + k + "-" + d.Key + "-" + th + ".png");
+                            var tm = new System.Windows.Forms.Timer { Interval = 900 };
+                            tm.Tick += (s, e) =>
+                            {
+                                tm.Stop();
+                                var dlg = Application.OpenForms.Cast<Form>().LastOrDefault(x => x != f && x.Visible);
+                                if (dlg == null) return;
+                                Shot(dlg, path);
+                                dlg.DialogResult = DialogResult.Cancel; dlg.Close();
+                            };
+                            tm.Start();
+                            try { d.Value(); } catch (Exception ex) { File.WriteAllText(path + ".err.txt", ex.ToString()); }
+                            tm.Dispose(); Pump(200);
                         }
                     }
                     f.MarkRebuilding(); f.Close(); f.Dispose(); Pump(200);
                 }
             }
             finally { Kit.Set("theme", keepTheme); }
+        }
+        static void Shot(Form f, string path)
+        {
+            var r = Frame(f);
+            using (var bmp = new Bitmap(r.Width, r.Height))
+            {
+                using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
+                bmp.Save(path, ImageFormat.Png);
+            }
         }
         // Windows 10 · 11 의 보이지 않는 크기 조절 테두리(그림자 영역)를 빼고 실제 창 테두리만
         [System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);

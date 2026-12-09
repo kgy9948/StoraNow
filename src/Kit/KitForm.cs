@@ -102,6 +102,8 @@ namespace NowKit
         }
         protected virtual void OnLeavePage(string key) { }
         public void RefreshPage() { if (Page != null) ShowPage(Page); }
+        /// <summary>DevShot --dlg: 이 페이지에서 열어 볼 대화 상자들 (이름, 여는 동작)</summary>
+        public virtual System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, Action>> DevDialogs(string page) { yield break; }
         public System.Collections.Generic.List<string> NavKeys() => Nav.Items.Where(i => !i.Separator).Select(i => i.Key).ToList();
 
         /// <summary>카드 페이지 틀 (스크롤 · 카드 폭 맞춤)</summary>

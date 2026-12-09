@@ -177,7 +177,7 @@ namespace StoraNow
             var t = T.Cur;
             var list = _junkList = new TList { Checkable = true, Sortable = false };
             list.Col("항목", 300).Col("크기", 100, 1).Col("파일", 80, 1).Col("설명", 520);
-            var page = ListPage("정크 정리", "지워도 되는 파일만 고릅니다. 사용 중인 파일은 건너뜁니다." + (Kit.IsAdmin ? "" : " (관리자 권한이 없어 일부 항목은 검사만 됩니다)"), list, out var tools, out _junkStatus);
+            var page = ListPage("정크 정리", "지워도 되는 파일만 고릅니다. 사용 중인 파일은 건너뜁니다." + (Kit.IsAdmin || DevShot.On ? "" : " (관리자 권한이 없어 일부 항목은 검사만 됩니다)"), list, out var tools, out _junkStatus);
             var scan = Btn("검사"); scan.Click += (s, e) => ScanJunk();
             _junkClean = Btn("정리", BtnKind.Primary); _junkClean.Click += (s, e) => CleanJunk();
             var dism = Btn("Windows 구성 요소 정리"); dism.Click += (s, e) => RunDism();
