@@ -183,3 +183,15 @@ DISM 이 실패했습니다 (코드 {0}).	DISM failed (code {0}).
 중복 파일 {0}개 지움	Deleted {0} duplicate files
 하드 링크로 합침 {0}개	Merged {0} into hard links
 프로그램 제거 실행 {0}	Started uninstalling {0}
+빈 폴더	Empty folders
+안의 빈 폴더	Empty inside
+위치	Location
+모두 선택	Select all
+파일이 하나도 없는 폴더를 찾습니다 (안에 빈 폴더만 있어도 포함). 숨김 · 시스템 폴더와 .git 같은 프로그램 폴더는 건드리지 않습니다.	Finds folders with no files at all (including ones that only hold empty folders). Hidden and system folders and program folders such as .git are left alone.
+빈 폴더 {0}개	{0} empty folders
+선택 {0}개	{0} selected
+빈 폴더 {0}개를 휴지통으로 보냅니다 (되살릴 수 있음).	Send {0} empty folders to the Recycle Bin (can be restored).
+빈 폴더 {0}개 지움	Deleted {0} empty folders
+빈 폴더 {0}개를 휴지통으로 보낼까요?	Send {0} empty folders to the Recycle Bin?
+empty [폴더...] [--delete]	empty [folder...] [--delete]
+빈 폴더 찾기 (--delete: 휴지통으로)	Find empty folders (--delete: send to the Recycle Bin)

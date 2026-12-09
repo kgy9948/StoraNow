@@ -1,7 +1,7 @@
 # StoraNow
 
-**저장 공간 정리** — 정크 · 중복 · 큰 파일 · 안 쓰는 파일 · 프로그램 크기 · 폴더 지도 + CLI.
-**Storage cleaner for Windows** — junk, duplicates, large and unused files, program sizes, folder map, plus a CLI.
+**저장 공간 정리** — 정크 · 중복 · 큰 파일 · 안 쓰는 파일 · 빈 폴더 · 프로그램 크기 · 폴더 지도 + CLI.
+**Storage cleaner for Windows** — junk, duplicates, large and unused files, empty folders, program sizes, folder map, plus a CLI.
 
 **[🌐 웹사이트 · Website](https://kgy9948.github.io/StoraNow/)** · [다운로드 · Download](../../releases/latest)
 
@@ -10,6 +10,7 @@
 - 중복 파일: 크기 → 앞뒤 64KB → 전체 MD5 (병렬). 자동 선택, 휴지통 / 하드 링크로 합치기
 - 큰 파일 · 안 쓰는 파일(마지막 수정 기준, 접근 시간 선택) · 받은 파일 폴더의 오래된 설치 파일
 - 폴더 지도: 드라이브를 한 번 훑으면 모든 하위 폴더를 바로 탐색
+- 빈 폴더: 파일이 하나도 없는 폴더(빈 폴더만 든 것 포함)를 찾아 휴지통으로. 숨김 · 시스템 · .git 같은 프로그램 폴더는 건드리지 않음
 - 프로그램 크기 · 마지막 사용(Prefetch) · 바로 제거
 - FindFirstFileEx 대량 읽기 + 다중 스레드로 수십만 파일도 몇 초, 긴 경로 지원, 바로 가기 폴더(재분석 지점)는 따라가지 않음
 - 심플 다크 / 심플 라이트(시스템 따름), 한국어 / English, 자체 자동 업데이트
@@ -23,6 +24,7 @@ storanow unused [DIR…] [--days 365] [--min 10M] [--access]
 storanow dupes [DIR…] [--min 1M]
 storanow size <DIR> [--top 20]
 storanow programs
+storanow empty [DIR…] [--delete]
 공통: --json  -q  -y
 ```
 
@@ -42,6 +44,6 @@ storanow programs
 공용 코드 `src\Kit` 는 NowKit(NAMU.LABS 공용 UI · 업데이트 · CLI)에서 옵니다.
 
 ## English
-StoraNow removes files that are safe to delete (temp files, caches, update leftovers, dumps, Windows.old), finds duplicates (recycle or merge as hard links), large and long-unused files, shows program sizes with last use, and maps folder sizes. Fast multi-threaded scanning, long path support, Windows 10/11, ~0.3 MB.
+StoraNow removes files that are safe to delete (temp files, caches, update leftovers, dumps, Windows.old), finds duplicates (recycle or merge as hard links), large and long-unused files and empty folders, shows program sizes with last use, and maps folder sizes. Fast multi-threaded scanning, long path support, Windows 10/11, ~0.3 MB.
 
 MIT License · NAMU.LABS

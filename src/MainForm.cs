@@ -31,6 +31,7 @@ namespace StoraNow
             AddFillPage("dupes", "중복 파일", "", BuildDupes);
             AddFillPage("large", "큰 파일", "", BuildLarge);
             AddFillPage("unused", "안 쓰는 파일", "", BuildUnused);
+            AddFillPage("empty", "빈 폴더", "", BuildEmpty);
             AddFillPage("programs", "프로그램", "", BuildPrograms);
             AddFillPage("map", "폴더 지도", "", BuildMap);
             ExtraSettings = BuildMoreSettings;
@@ -433,6 +434,61 @@ namespace StoraNow
             Fill();
             return page;
         }
+        // ── 빈 폴더 ──
+        static List<(string path, int subdirs, DateTime write)> _empty;
+        Control BuildEmpty()
+        {
+            var list = new TList { Checkable = true };
+            list.Col("이름", 260).Col("안의 빈 폴더", 110, 1).Col("수정한 날", 130).Col("위치", 480);
+            var page = ListPage("빈 폴더", "파일이 하나도 없는 폴더를 찾습니다 (안에 빈 폴더만 있어도 포함). 숨김 · 시스템 폴더와 .git 같은 프로그램 폴더는 건드리지 않습니다.", list, out var tools, out var status);
+            var range = RangeCombo();
+            var scan = Btn("검사", BtnKind.Primary);
+            var all = Btn("모두 선택");
+            var del = Btn("선택 지우기");
+            tools.Controls.AddRange(new Control[] { range, scan, all, del });
+            void Fill()
+            {
+                list.SetRows((_empty ?? new List<(string, int, DateTime)>()).Select(x => new TRow(x.path, Path.GetFileName(x.path), x.subdirs > 0 ? x.subdirs.ToString("N0") : "", x.write == DateTime.MinValue ? "" : x.write.ToString("yyyy-MM-dd"), Path.GetDirectoryName(x.path)).K(Path.GetFileName(x.path), x.subdirs, x.write, x.path)));
+                Status();
+            }
+            void Status()
+            {
+                if (_empty == null) { status.Text = I18n.T("검사 범위를 고르고 '검사' 를 누르세요."); del.Enabled = all.Enabled = false; return; }
+                int ch = list.CheckedRows.Count();
+                status.Text = I18n.F("빈 폴더 {0}개", _empty.Count) + (ch > 0 ? "   ·   " + I18n.F("선택 {0}개", ch) : "");
+                del.Enabled = ch > 0; all.Enabled = _empty.Count > 0;
+            }
+            list.CheckedChanged += Status;
+            list.RowActivated += r => Kit.Open((string)r.Tag);
+            all.Click += (s, e) => list.CheckAll(true);
+            scan.Click += (s, e) =>
+            {
+                var roots = CurRoots(); int seen = 0;
+                List<(string, int, DateTime)> res = null;
+                if (Dialogs.Progress(this, "빈 폴더", async (pr, ct) => res = await Task.Run(() => Finder.EmptyDirs(roots, ct, d => { if ((Interlocked.Increment(ref seen) & 127) == 0) pr(-1, I18n.F("폴더 {0}개 확인 · {1}", seen, d)); }))))
+                { _empty = res; Fill(); }
+            };
+            del.Click += (s, e) =>
+            {
+                var pick = list.CheckedRows.Select(r => (string)r.Tag).ToList();
+                if (pick.Count == 0) return;
+                if (!Dialogs.Confirm(this, I18n.F("빈 폴더 {0}개를 휴지통으로 보냅니다 (되살릴 수 있음).", pick.Count), "휴지통으로", "취소")) return;
+                int n = 0;
+                Dialogs.Progress(this, "지우는 중", async (pr, ct) => await Task.Run(() =>
+                {
+                    // 그새 파일이 생긴 폴더는 건너뜀
+                    var still = pick.Where(p => Directory.Exists(p) && !Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories).Any()).ToList();
+                    Finder.Recycle(still);
+                    n = still.Count(p => !Directory.Exists(p));
+                }));
+                _empty.RemoveAll(x => !Directory.Exists(x.path));
+                Log(I18n.F("빈 폴더 {0}개 지움", n));
+                Fill();
+            };
+            Fill();
+            return page;
+        }
+
         static DateTime LastUse(FEntry fe) { var w = fe.Write; return Kit.GetBool("unused.access", false) && fe.Access > w ? fe.Access : w; }
         Control BuildLarge() => FileListPage("large", "큰 파일", "공간을 많이 차지하는 파일을 큰 순서대로 보여 줍니다 (최대 1,000개). 두 번 누르면 위치를 엽니다.", false);
         Control BuildUnused() => FileListPage("unused", "안 쓰는 파일", "오랫동안 열거나 고치지 않은 파일과, 받은 파일 폴더에 남은 오래된 설치 파일을 찾습니다.", true);
@@ -585,10 +641,16 @@ namespace StoraNow
             var rnd = new Random(7);
             foreach (var c in _junk = Junk.All()) { c.Size = (long)(rnd.NextDouble() * 900 * (1 << 20)); c.Count = rnd.Next(3, 4000); }
             _junk.First(c => c.Id == "wintemp").Note = "관리자 권한이 없어 일부만 검사";
-            string home = Finder.Home;
+            string home = @"C:\Users\minji";   // 화면용 가짜 이름 (실제 사용자 이름이 찍히지 않게)
             FEntry F(string p, long mb, int daysAgo) => new FEntry { Path = Path.Combine(home, p), Size = mb << 20, Write = DateTime.Now.AddDays(-daysAgo), Access = DateTime.Now.AddDays(-daysAgo), Create = DateTime.Now.AddDays(-daysAgo - 3) };
             _large = new List<FEntry> { F(@"Videos\여행 2025.mp4", 8200, 300), F(@"Downloads\ubuntu-24.04-desktop-amd64.iso", 6100, 410), F(@"Documents\Backups\phone-backup.zip", 4300, 90), F(@"Videos\OBS\녹화 2026-10-02.mkv", 2900, 60), F(@"Downloads\Setup\VisualStudioSetup.exe", 1900, 700), F(@"Pictures\RAW\IMG_0412.CR3", 64, 20) };
             _unused = _large.Where(x => x.Write < DateTime.Now.AddDays(-365)).ToList();
+            _empty = new List<(string, int, DateTime)>
+            {
+                (Path.Combine(home, @"Documents\새 폴더"), 0, DateTime.Now.AddDays(-210)), (Path.Combine(home, @"Documents\프로젝트\old-build"), 6, DateTime.Now.AddDays(-480)),
+                (Path.Combine(home, @"Downloads\압축 풀기"), 2, DateTime.Now.AddDays(-35)), (Path.Combine(home, @"Pictures\Screenshots 2024"), 0, DateTime.Now.AddDays(-620)),
+                (Path.Combine(home, @"Videos\Captures"), 0, DateTime.Now.AddDays(-90)),
+            };
             _dupes = new List<DupGroup>
             {
                 new DupGroup { Size = 512L << 20, Files = { F(@"Videos\clip.mp4", 512, 100), F(@"Downloads\clip (1).mp4", 512, 40) } },

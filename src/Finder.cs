@@ -34,6 +34,45 @@ namespace StoraNow
             return bag.OrderByDescending(e => e.Size).Take(top).ToList();
         }
 
+        /// <summary>빈 폴더: 파일이 하나도 없는 폴더 (안에 빈 폴더만 있어도 빈 것). 가장 바깥 것만, 검사 범위 폴더 자체는 빼고</summary>
+        public static List<(string path, int subdirs, DateTime write)> EmptyDirs(IEnumerable<string> roots, CancellationToken ct, Action<string> progress = null)
+        {
+            var res = new List<(string, int, DateTime)>();
+            // 돌려줌: 이 폴더가 비었는지, 안의 폴더 수
+            (bool empty, int dirs) Visit(string dir, bool isRoot)
+            {
+                ct.ThrowIfCancellationRequested();
+                progress?.Invoke(dir);
+                var subs = new List<string>(); bool hasFile = false;
+                try { FastFs.List(dir, subs, f => hasFile = true); } catch { return (false, 0); }
+                if (!Directory.Exists(dir)) return (false, 0);
+                var kids = new List<(string p, bool e, int d)>();
+                foreach (var s in subs)
+                {
+                    if (SkipEmpty(s)) { hasFile = true; continue; }   // 건너뛴 폴더는 "비지 않음" 으로
+                    var (e, d) = Visit(s, false);
+                    kids.Add((s, e, d));
+                }
+                bool empty = !hasFile && kids.All(k => k.e);
+                int count = kids.Sum(k => k.d + 1);
+                if (!empty || isRoot)
+                    foreach (var k in kids.Where(k => k.e))
+                        res.Add((k.p, k.d, SafeWrite(k.p)));
+                return (empty, count);
+            }
+            foreach (var r in roots) if (Directory.Exists(r)) Visit(r.TrimEnd('\\'), true);
+            return res.OrderBy(x => x.Item1, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        static DateTime SafeWrite(string p) { try { return Directory.GetLastWriteTime(p); } catch { return DateTime.MinValue; } }
+        static bool SkipEmpty(string d)
+        {
+            if (Skip(d) || d.EndsWith(@"\AppData", StringComparison.OrdinalIgnoreCase)) return true;
+            var n = Path.GetFileName(d);
+            if (n.StartsWith(".") || n.StartsWith("$")) return true;   // .git · .vscode · $WINDOWS.~BT 등 프로그램이 쓰는 폴더
+            try { var at = File.GetAttributes(d); if ((at & (FileAttributes.System | FileAttributes.Hidden)) != 0) return true; } catch { return true; }
+            return false;
+        }
+
         static readonly string[] InstallerExt = { ".exe", ".msi", ".msix", ".msixbundle", ".appx", ".iso", ".zip", ".7z", ".rar" };
         /// <summary>오래 안 쓴 파일: 마지막 수정 · 접근이 days 보다 오래된, min 보다 큰 파일 (+ 받은 파일 폴더의 오래된 설치 파일)</summary>
         public static List<FEntry> Unused(IEnumerable<string> roots, int days, long min, CancellationToken ct, Action<string> progress = null, bool useAccess = false)

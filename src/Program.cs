@@ -59,6 +59,7 @@ namespace StoraNow
                     case "dupes": return DupesCmd(a, cts.Token);
                     case "size": return SizeCmd(a, cts.Token);
                     case "programs": return ProgramsCmd();
+                    case "empty": return EmptyCmd(a, cts.Token);
                     case "version": Cli.Out("StoraNow " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
                     default: Cli.Err(I18n.F("알 수 없는 명령: {0}", cmd)); Help(); return 2;
@@ -81,7 +82,8 @@ namespace StoraNow
                 ("unused [DIR…] [--days 365] [--min 10M] [--access]", "오래 안 쓴 파일 (--access: 접근 시간도 따짐)"),
                 ("dupes [DIR…] [--min 1M]", "중복 파일 묶음"),
                 ("size <DIR> [--top 20]", "하위 폴더 크기"),
-                ("programs", "설치된 프로그램 크기 · 마지막 사용") })
+                ("programs", "설치된 프로그램 크기 · 마지막 사용"),
+                ("empty [폴더...] [--delete]", "빈 폴더 찾기 (--delete: 휴지통으로)") })
             { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
             Cli.Out("");
             Cli.Out(I18n.T("폴더를 주지 않으면 내 폴더(바탕 화면 · 문서 · 받은 파일 · 사진 · 동영상 · 음악)를 검사합니다."));
@@ -143,6 +145,25 @@ namespace StoraNow
                 res.Select(e => (IList<string>)new[] { Kit.Size(e.Size), (unused && acc && e.Access > e.Write ? e.Access : e.Write).ToString("yyyy-MM-dd"), e.Path }));
             Cli.Out(I18n.F("{0}개 · {1}", res.Count, Kit.Size(res.Sum(e => e.Size))));
             return 0;
+        }
+
+        /// <summary>빈 폴더 찾기 · --delete 면 휴지통으로</summary>
+        static int EmptyCmd(List<string> a, CancellationToken ct)
+        {
+            bool del = Cli.Flag(a, "--delete");
+            var roots = Roots(a);
+            int seen = 0;
+            var res = Finder.EmptyDirs(roots, ct, d => { if ((Interlocked.Increment(ref seen) & 255) == 0) Cli.Progress(d); });
+            Cli.ProgressEnd();
+            if (Cli.Json && !del) { Cli.JsonOut(res.Select(e => (object)new Dictionary<string, object> { ["path"] = e.path, ["subdirs"] = e.subdirs }).ToList()); return 0; }
+            foreach (var e in res) Cli.Out(e.path + (e.subdirs > 0 ? "  (+" + e.subdirs + ")" : ""));
+            Cli.Out(I18n.F("빈 폴더 {0}개", res.Count));
+            if (!del || res.Count == 0) return 0;
+            if (!Cli.Confirm(I18n.F("빈 폴더 {0}개를 휴지통으로 보낼까요?", res.Count))) return 1;
+            Finder.Recycle(res.Select(e => e.path));
+            int n = res.Count(e => !Directory.Exists(e.path));
+            Cli.Out(I18n.F("빈 폴더 {0}개 지움", n));
+            return n == res.Count ? 0 : 1;
         }
 
         static int DupesCmd(List<string> a, CancellationToken ct)
