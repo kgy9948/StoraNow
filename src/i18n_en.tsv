@@ -195,3 +195,39 @@ DISM 이 실패했습니다 (코드 {0}).	DISM failed (code {0}).
 빈 폴더 {0}개를 휴지통으로 보낼까요?	Send {0} empty folders to the Recycle Bin?
 empty [폴더...] [--delete]	empty [folder...] [--delete]
 빈 폴더 찾기 (--delete: 휴지통으로)	Find empty folders (--delete: send to the Recycle Bin)
+폴더 크기	Folder sizes
+폴더마다 차지하는 크기를 나무로 펼쳐 봅니다. ▸ 를 누르거나 두 번 누르면 펼치고, 훑을 때마다 남는 스냅숏으로 예전과 비교합니다.	See every folder's size as an expandable tree. Click ▸ or double-click to expand; each scan leaves a snapshot you can compare against later.
+할당 크기	Allocated
+상위 대비	% of parent
+변화	Change
+마지막 변경	Last change
+파일 종류	File type
+비율	Share
+수정한 날짜	Modified
+파일 수	File count
+비율 (%)	Percent (%)
+변화 (비교)	Change (compare)
+단위 자동	Auto units
+모든 폴더	All folders
+10 GB 이상	10 GB or more
+폴더 나무	Folder tree
+큰 파일 200	Top 200 files
+폴더 이름 찾기	Find folder name
+비교 안 함	No comparison
+CSV 내보내기	Export CSV
+'{0}' 이(가) 들어간 폴더 {1}개	{1} folders containing '{0}'
+(이 폴더의 파일 {0}개)	({0} files in this folder)
+{0} · 할당 {1} · 파일 {2}개 · 폴더 {3}개 · {4} 에 훑음 · 클러스터 {5}	{0} · allocated {1} · {2} files · {3} folders · scanned {4} · cluster {5}
+{0} 와 비교 ({1})	compared with {0} ({1})
+(확장자 없음)	(no extension)
+{0} · 파일 종류 {1}가지	{0} · {1} file types
+{0} 에서 가장 큰 파일 {1}개	Largest {1} files in {0}
+먼저 '비교' 에서 예전 스냅숏을 고르세요.	First pick an earlier snapshot under 'Compare'.
+접기	Collapse
+펼치기	Expand
+이 폴더를 맨 위로	Make this the top folder
+탐색기에서 보기	Show in Explorer
+할당	Allocated
+폴더 나무 (할당 크기 · 폴더 수 · 예전 스냅숏과 비교 · 파일 종류 · 큰 파일)	Folder tree (allocated size, folder count, compare with earlier snapshot, file types, largest files)
+{0} · 할당 {1} · 파일 {2}개 · 폴더 {3}개	{0} · allocated {1} · {2} files · {3} folders
+비교할 예전 스냅숏이 없습니다	no earlier snapshot to compare

@@ -33,7 +33,7 @@ namespace StoraNow
             AddFillPage("unused", "안 쓰는 파일", "", BuildUnused);
             AddFillPage("empty", "빈 폴더", "", BuildEmpty);
             AddFillPage("programs", "프로그램", "", BuildPrograms);
-            AddFillPage("map", "폴더 지도", "", BuildMap);
+            AddFillPage("map", "폴더 크기", "", BuildMap);
             ExtraSettings = BuildMoreSettings;
             AddSettingsPage();
             if (_junk == null) _junk = Junk.All();
@@ -543,21 +543,145 @@ namespace StoraNow
         }
 
         // ── 폴더 지도 ──
+        // 폴더 크기 (TreeSize 처럼): 펼치는 나무 · 크기 막대 · 단위 · 보기 기준 · 최소 크기 · 찾기 · 스냅숏 비교 · 파일 종류 · 큰 파일 · CSV
+        static readonly HashSet<string> _open = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static int _mapView, _mapMode, _mapUnit, _mapMin;
+        static Dictionary<string, (long size, int files)> _cmp; static Snapshots.Info _cmpInfo;
+        static readonly string[] MapModes = { "크기", "할당 크기", "파일 수", "비율 (%)", "변화 (비교)" };
+        static readonly string[] MapUnits = { "단위 자동", "GB", "MB", "KB" };
+        static readonly string[] MapMins = { "모든 폴더", "1 MB 이상", "100 MB 이상", "1 GB 이상", "10 GB 이상" };
+        static readonly long[] MapMinBytes = { 0, 1L << 20, 100L << 20, 1L << 30, 10L << 30 };
+
         Control BuildMap()
         {
             var t = T.Cur;
-            var list = new TList { BarColumn = 3 };
-            list.Col("이름", 320).Col("크기", 110, 1).Col("파일", 100, 1).Col("차지하는 비율", 240);
-            var page = ListPage("폴더 지도", "폴더마다 차지하는 크기. 두 번 누르면 들어가고, 한 번 훑은 드라이브는 바로바로 열립니다.", list, out var tools, out var status);
+            var tree = new TList { BarColumn = 5, Sortable = false };
+            tree.Col("이름", 250).Col("크기", 84, 1).Col("할당 크기", 84, 1).Col("파일", 76, 1).Col("폴더", 60, 1).Col("상위 대비", 130).Col("변화", 0, 1).Col("마지막 변경", 130);
+            var page = ListPage("폴더 크기", "폴더마다 차지하는 크기를 나무로 펼쳐 봅니다. ▸ 를 누르거나 두 번 누르면 펼치고, 훑을 때마다 남는 스냅숏으로 예전과 비교합니다.", tree, out var tools, out var status);
+            var frame = tree.Parent;
+            var types = new TList { BarColumn = 4, Dock = DockStyle.Fill, Visible = false };
+            types.Col("파일 종류", 170).Col("크기", 110, 1).Col("할당 크기", 110, 1).Col("파일", 100, 1).Col("비율", 260);
+            var top = new TList { Dock = DockStyle.Fill, Visible = false };
+            top.Col("파일", 300).Col("크기", 110, 1).Col("수정한 날짜", 140).Col("폴더", 400);
+            types.SetRowHeight(30); top.SetRowHeight(30);
+            frame.Controls.Add(types); frame.Controls.Add(top);
+
             var drives = DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.Name).ToList();
             var drv = new TCombo(T.Dpi(110), drives.Select(d => (object)d.TrimEnd('\\')).Concat(new object[] { I18n.T("폴더…") }).ToArray());
             var up = Btn("위로");
             var rescan = Btn("다시 훑기");
             var reveal = Btn("탐색기에서 열기");
             var path = new Label { AutoSize = true, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(T.Dpi(8), T.Dpi(9), 0, 0), Font = t.Font };
+            var view = new TSegment(I18n.T("폴더 나무"), I18n.T("파일 종류"), I18n.T("큰 파일 200")) { SelectedIndex = _mapView };
+            var mode = new TCombo(T.Dpi(130), MapModes.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = _mapMode };
+            var unit = new TCombo(T.Dpi(110), MapUnits.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = _mapUnit };
+            var min = new TCombo(T.Dpi(120), MapMins.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = _mapMin };
+            var find = new TInput(T.Dpi(170)); find.Box.Text = "";
+            Cue(find.Box, I18n.T("폴더 이름 찾기"));
+            var cmp = new TCombo(T.Dpi(170), new object[] { I18n.T("비교 안 함") });
+            var export = Btn("CSV 내보내기");
             tools.Controls.AddRange(new Control[] { drv, up, rescan, reveal, path });
+            tools.SetFlowBreak(path, true);
+            tools.Controls.AddRange(new Control[] { view, mode, unit, min, find, cmp, export });
             if (_mapDir == null) _mapDir = drives.FirstOrDefault() ?? "C:\\";
+
             DirTree Tree(string dir) => _trees.Values.Where(tr => dir.StartsWith(tr.Root, StringComparison.OrdinalIgnoreCase) && tr.Get(dir) != null).OrderByDescending(tr => tr.Root.Length).FirstOrDefault();
+            long Metric(DirTree.Node n) => _mapMode == 1 ? n.Alloc : _mapMode == 2 ? n.Files : _mapMode == 4 ? Delta(n) ?? 0 : n.Size;
+            long? Delta(DirTree.Node n)
+            {
+                if (_cmp == null) return null;
+                return _cmp.TryGetValue(n.Path, out var o) ? n.Size - o.size : n.Size;   // 예전에 없었거나 1 MB 미만이던 폴더는 지금 크기만큼 늘어난 것으로
+            }
+            string Sz(long v, long rootV)
+            {
+                if (_mapMode == 3) return (rootV <= 0 ? 0 : v * 100.0 / rootV).ToString("0.0") + " %";
+                switch (_mapUnit)
+                {
+                    case 1: return (v / 1073741824.0).ToString("N2") + " GB";
+                    case 2: return (v / 1048576.0).ToString("N1") + " MB";
+                    case 3: return (v / 1024.0).ToString("N0") + " KB";
+                    default: return Kit.Size(v);
+                }
+            }
+            string Signed(long? d) => d == null ? "" : d == 0 ? "0" : (d > 0 ? "+" : "−") + Kit.Size(Math.Abs(d.Value));
+            string When(DateTime d) => d == DateTime.MinValue ? "" : d.ToString("yyyy-MM-dd HH:mm");
+            var depthOf = new Dictionary<DirTree.Node, int>();
+            int em = TextRenderer.MeasureText("\u2003", tree.Font).Width;
+
+            void ShowTree(DirTree tr, DirTree.Node rootN)
+            {
+                var rows = new List<TRow>(); depthOf.Clear();
+                long rootSize = Math.Max(1, rootN.Size), rootAlloc = Math.Max(1, rootN.Alloc);
+                long minB = MapMinBytes[Math.Max(0, Math.Min(4, _mapMin))];
+                TRow Row(DirTree.Node n, int depth, string name, long parentM, bool hasKids, bool open)
+                {
+                    long m = Metric(n);
+                    double frac = parentM == 0 ? 0 : Math.Max(0, Math.Min(1, Math.Abs(m) / (double)Math.Abs(parentM)));
+                    string arrow = hasKids ? (open ? "▾ " : "▸ ") : "   ";
+                    var r = new TRow(n, new string('\u2003', depth) + arrow + name, Sz(n.Size, rootSize), Sz(n.Alloc, rootAlloc), n.Files.ToString("N0"), n.Dirs.ToString("N0"),
+                        (frac * 100).ToString(frac < 0.1 ? "0.0" : "0") + " %", Signed(Delta(n)), When(n.Latest)) { Bar = frac };
+                    depthOf[n] = depth;
+                    return r;
+                }
+                string q = find.Box.Text.Trim();
+                if (q.Length > 0)
+                {
+                    // 찾기: 이 위치 아래에서 이름이 맞는 폴더를 크기 순으로 (최대 2000)
+                    var hits = new List<DirTree.Node>();
+                    void Walk(DirTree.Node n) { foreach (var k in n.Kids) { if (Path.GetFileName(k.Path).IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0 && k.Size >= minB) hits.Add(k); Walk(k); } }
+                    Walk(rootN);
+                    long mx = Math.Max(1, hits.Count > 0 ? hits.Max(Metric) : 1);
+                    foreach (var k in hits.OrderByDescending(Metric).Take(2000))
+                        rows.Add(Row(k, 0, k.Path.Substring(Math.Min(k.Path.Length, rootN.Path.TrimEnd('\\').Length)).TrimStart('\\'), Metric(rootN), false, false));
+                    tree.SetRows(rows);
+                    status.Text = I18n.F("'{0}' 이(가) 들어간 폴더 {1}개", q, hits.Count.ToString("N0"));
+                    return;
+                }
+                void Add(DirTree.Node n, int depth, long parentM)
+                {
+                    bool open = depth == 0 || _open.Contains(n.Path);
+                    var kids = n.Kids.Where(k => k.Size >= minB).ToList();
+                    rows.Add(Row(n, depth, depth == 0 ? n.Path : Path.GetFileName(n.Path), parentM, n.Kids.Count > 0, open));
+                    if (!open) return;
+                    long m = Metric(n);
+                    foreach (var k in kids.OrderByDescending(Metric)) Add(k, depth + 1, m);
+                    if (n.OwnFiles > 0 && n.Kids.Count > 0 && _mapMode != 4)
+                    {
+                        long om = _mapMode == 1 ? n.OwnAlloc : _mapMode == 2 ? n.OwnFiles : n.Own;
+                        double frac = m == 0 ? 0 : om / (double)m;
+                        rows.Add(new TRow(null, new string('\u2003', depth + 1) + "   " + I18n.F("(이 폴더의 파일 {0}개)", n.OwnFiles.ToString("N0")), Sz(n.Own, rootSize), Sz(n.OwnAlloc, rootAlloc), n.OwnFiles.ToString("N0"), "",
+                            (frac * 100).ToString(frac < 0.1 ? "0.0" : "0") + " %", "", "") { Bar = frac, Fore = t.SubText });
+                    }
+                }
+                Add(rootN, 0, Metric(rootN));
+                tree.SetRows(rows);
+                status.Text = I18n.F("{0} · 할당 {1} · 파일 {2}개 · 폴더 {3}개 · {4} 에 훑음 · 클러스터 {5}", Kit.Size(rootN.Size), Kit.Size(rootN.Alloc), rootN.Files.ToString("N0"), rootN.Dirs.ToString("N0"),
+                    tr.Scanned.ToString("MM-dd HH:mm"), Kit.Size(tr.Cluster)) + (_cmpInfo != null ? " · " + I18n.F("{0} 와 비교 ({1})", _cmpInfo.At.ToString("MM-dd HH:mm"), Signed(Delta(rootN))) : "");
+            }
+            void ShowTypes(DirTree tr)
+            {
+                long total = Math.Max(1, tr.Exts.Sum(x => x.Size));
+                types.SetRows(tr.Exts.Select(x => new TRow(x, x.Name.Length == 0 ? I18n.T("(확장자 없음)") : x.Name, Kit.Size(x.Size), Kit.Size(x.Alloc), x.Count.ToString("N0"), Pct(x.Size, total)) { Bar = x.Size / (double)total }
+                    .K(x.Name, x.Size, x.Alloc, x.Count, x.Size)));
+                status.Text = I18n.F("{0} · 파일 종류 {1}가지", tr.Root, tr.Exts.Count.ToString("N0"));
+            }
+            void ShowTop(DirTree tr)
+            {
+                top.SetRows(tr.Top.Select(f => new TRow(f, Path.GetFileName(f.Path), Kit.Size(f.Size), When(f.Write), Path.GetDirectoryName(f.Path)).K(Path.GetFileName(f.Path), f.Size, f.Write, Path.GetDirectoryName(f.Path))));
+                status.Text = I18n.F("{0} 에서 가장 큰 파일 {1}개", tr.Root, tr.Top.Count);
+            }
+            void FillCmp(DirTree tr)
+            {
+                _syncing = true;
+                cmp.Items.Clear(); cmp.Items.Add(I18n.T("비교 안 함"));
+                var list = tr == null ? new List<Snapshots.Info>() : Snapshots.List(tr.Root).Where(i => Math.Abs((i.At - tr.Scanned).TotalSeconds) > 2).ToList();
+                foreach (var i in list) cmp.Items.Add(i);
+                int idx = _cmpInfo == null ? 0 : list.FindIndex(i => i.File == _cmpInfo.File) + 1;
+                if (idx <= 0) { _cmp = null; _cmpInfo = null; idx = 0; }
+                cmp.SelectedIndex = idx; cmp.Enabled = list.Count > 0;
+                _syncing = false;
+            }
+            DirTree shownTree = null;
             void Show()
             {
                 var tr = Tree(_mapDir);
@@ -565,17 +689,13 @@ namespace StoraNow
                 up.Enabled = Path.GetDirectoryName(_mapDir) != null;
                 int di = drives.FindIndex(d => _mapDir.StartsWith(d, StringComparison.OrdinalIgnoreCase));
                 if (di >= 0 && drv.SelectedIndex != di) { _syncing = true; drv.SelectedIndex = di; _syncing = false; }
+                if (tr != shownTree) { shownTree = tr; FillCmp(tr); }
+                tree.Visible = _mapView == 0; types.Visible = _mapView == 1; top.Visible = _mapView == 2;
+                int cw = _cmp == null ? 0 : T.Dpi(96); if (tree.Columns[6].Width != cw) tree.Columns[6].Width = cw;   // 변화: 비교할 때만
+                mode.Enabled = min.Enabled = find.Enabled = unit.Enabled = _mapView == 0;
                 var n = tr?.Get(_mapDir);
-                if (n == null) { list.SetRows(new TRow[0]); status.Text = I18n.T("'다시 훑기' 를 누르면 이 위치의 폴더 크기를 계산합니다."); return; }
-                var rows = new List<TRow>();
-                long total = Math.Max(1, n.Size);
-                foreach (var k in n.Kids.OrderByDescending(k => k.Size))
-                    rows.Add(new TRow(k, Path.GetFileName(k.Path), Kit.Size(k.Size), k.Files.ToString("N0"), Pct(k.Size, total)) { Bar = k.Size / (double)total }.K(Path.GetFileName(k.Path), k.Size, k.Files, k.Size));
-                if (n.OwnFiles > 0)
-                    rows.Add(new TRow(null, I18n.T("(이 폴더의 파일)"), Kit.Size(n.Own), n.OwnFiles.ToString("N0"), Pct(n.Own, total)) { Bar = n.Own / (double)total, Fore = t.SubText }.K("", n.Own, n.OwnFiles, n.Own));
-                rows.Sort((a, b) => ((long)b.Keys[1]).CompareTo((long)a.Keys[1]));
-                list.SetRows(rows);
-                status.Text = I18n.F("{0} · 파일 {1}개 · {2} 에 훑음", Kit.Size(n.Size), n.Files.ToString("N0"), n.Scanned.ToString("HH:mm"));
+                if (n == null) { tree.SetRows(new TRow[0]); types.SetRows(new TRow[0]); top.SetRows(new TRow[0]); status.Text = I18n.T("'다시 훑기' 를 누르면 이 위치의 폴더 크기를 계산합니다."); return; }
+                if (_mapView == 1) ShowTypes(tr); else if (_mapView == 2) ShowTop(tr); else ShowTree(tr, n);
             }
             void Scan(string root)
             {
@@ -583,8 +703,16 @@ namespace StoraNow
                 if (Dialogs.Progress(this, "폴더 크기 계산", async (pr, ct) => res = await Task.Run(() => DirTree.Build(root, ct, (d, sz) => pr(-1, Kit.Size(sz) + "  ·  " + d)))))
                 {
                     foreach (var k in _trees.Keys.Where(k => k.StartsWith(res.Root, StringComparison.OrdinalIgnoreCase)).ToList()) _trees.Remove(k);
-                    _trees[res.Root] = res; _mapDir = res.Root;
+                    _trees[res.Root] = res; _mapDir = res.Root; _cmp = null; _cmpInfo = null; shownTree = null;
                 }
+                Show();
+            }
+            void Toggle(DirTree.Node k, bool? to = null)
+            {
+                if (k == null || k.Kids.Count == 0 || !depthOf.TryGetValue(k, out int dep) || dep == 0) return;
+                bool open = _open.Contains(k.Path);
+                if (to == open) return;
+                if (open) _open.Remove(k.Path); else _open.Add(k.Path);
                 Show();
             }
             drv.SelectedIndexChanged += (s, e) =>
@@ -601,20 +729,87 @@ namespace StoraNow
             up.Click += (s, e) => { var p = Path.GetDirectoryName(_mapDir); if (p != null) { _mapDir = p; if (Tree(_mapDir) == null) Scan(_mapDir); else Show(); } };
             rescan.Click += (s, e) => Scan(_mapDir);
             reveal.Click += (s, e) => Kit.Open(_mapDir);
-            list.RowActivated += r => { if (r.Tag is DirTree.Node k) { _mapDir = k.Path; Show(); } };
-            list.RowMenu = r =>
+            view.SelectedIndexChanged += (s, e) => { _mapView = view.SelectedIndex; Show(); };
+            mode.SelectedIndexChanged += (s, e) =>
+            {
+                if (mode.SelectedIndex == 4 && _cmp == null) { Dialogs.Info(this, "먼저 '비교' 에서 예전 스냅숏을 고르세요."); mode.SelectedIndex = _mapMode; return; }
+                _mapMode = mode.SelectedIndex; Show();
+            };
+            unit.SelectedIndexChanged += (s, e) => { _mapUnit = unit.SelectedIndex; Show(); };
+            min.SelectedIndexChanged += (s, e) => { _mapMin = min.SelectedIndex; Show(); };
+            var findTimer = new System.Windows.Forms.Timer { Interval = 250 };
+            findTimer.Tick += (s, e) => { findTimer.Stop(); Show(); };
+            find.Box.TextChanged += (s, e) => { findTimer.Stop(); findTimer.Start(); };
+            page.Disposed += (s, e) => findTimer.Dispose();
+            cmp.SelectedIndexChanged += (s, e) =>
+            {
+                if (_syncing) return;
+                var info = cmp.SelectedItem as Snapshots.Info;
+                if (info == null) { _cmp = null; _cmpInfo = null; if (_mapMode == 4) { _mapMode = 0; mode.SelectedIndex = 0; } Show(); return; }
+                Dictionary<string, (long, int)> d = null;
+                try { d = Snapshots.Load(info); } catch (Exception ex) { Dialogs.Error(this, ex.Message); }
+                _cmp = d; _cmpInfo = d != null ? info : null;
+                Show();
+            };
+            export.Click += (s, e) =>
+            {
+                var tr = Tree(_mapDir); var n = tr?.Get(_mapDir); if (n == null) return;
+                using (var sf = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = "StoraNow-" + (Path.GetFileName(_mapDir.TrimEnd('\\')) is string fn && fn.Length > 0 ? fn : _mapDir.Substring(0, 1)) + "-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv" })
+                {
+                    if (sf.ShowDialog(this) != DialogResult.OK) return;
+                    var sb = new System.Text.StringBuilder("\"Path\",\"Size\",\"Allocated\",\"Files\",\"Folders\",\"% of parent\",\"Change\",\"Last change\"\r\n");
+                    foreach (var r in tree.Rows)
+                    {
+                        if (!(r.Tag is DirTree.Node k)) continue;
+                        long pm = k.Parent != null ? Math.Max(1, Metric(k.Parent)) : Math.Max(1, Metric(k));
+                        sb.Append('"').Append(k.Path.Replace("\"", "\"\"")).Append("\",").Append(k.Size).Append(',').Append(k.Alloc).Append(',').Append(k.Files).Append(',').Append(k.Dirs).Append(',')
+                          .Append((Metric(k) * 100.0 / pm).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).Append(',').Append(Delta(k)?.ToString() ?? "").Append(',').Append(When(k.Latest)).Append("\r\n");
+                    }
+                    try { File.WriteAllText(sf.FileName, sb.ToString(), new System.Text.UTF8Encoding(true)); Kit.Open(Path.GetDirectoryName(sf.FileName)); }
+                    catch (Exception ex) { Dialogs.Error(this, ex.Message); }
+                }
+            };
+            tree.RowActivated += r => { if (r.Tag is DirTree.Node k) { if (k.Kids.Count > 0 && depthOf.TryGetValue(k, out int dp) && dp > 0) Toggle(k); else if (find.Box.Text.Length > 0) { find.Box.Text = ""; _mapDir = k.Path; Show(); } } };
+            tree.MouseClick += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Left) return;
+                var hit = tree.HitTest(e.Location);
+                if (hit.Item == null || !(tree.Rows[hit.Item.Index].Tag is DirTree.Node k) || !depthOf.TryGetValue(k, out int dp) || dp == 0) return;
+                int ax = hit.Item.Bounds.Left + T.Dpi(8) + dp * em;
+                if (e.X >= ax - T.Dpi(4) && e.X <= ax + em + T.Dpi(4)) Toggle(k);
+            };
+            tree.KeyDown += (s, e) =>
+            {
+                if (tree.SelectedIndices.Count == 0 || !(tree.Rows[tree.SelectedIndices[0]].Tag is DirTree.Node k)) return;
+                if (e.KeyCode == Keys.Right) { Toggle(k, true); e.Handled = true; }
+                else if (e.KeyCode == Keys.Left) { if (_open.Contains(k.Path)) Toggle(k, false); else if (k.Parent != null) { int i = tree.Rows.ToList().FindIndex(r => r.Tag == k.Parent); if (i >= 0) { tree.SelectedIndices.Clear(); tree.SelectedIndices.Add(i); tree.EnsureVisible(i); } } e.Handled = true; }
+            };
+            tree.RowMenu = r =>
             {
                 if (!(r.Tag is DirTree.Node k)) return null;
                 var m = new ContextMenuStrip { Renderer = new TMenuRenderer() };
-                m.Items.Add(I18n.T("열기"), null, (s, e) => { _mapDir = k.Path; Show(); });
+                if (k.Kids.Count > 0) m.Items.Add(I18n.T(_open.Contains(k.Path) ? "접기" : "펼치기"), null, (s, e) => Toggle(k));
+                m.Items.Add(I18n.T("이 폴더를 맨 위로"), null, (s, e) => { find.Box.Text = ""; _mapDir = k.Path; Show(); });
                 m.Items.Add(I18n.T("탐색기에서 열기"), null, (s, e) => Kit.Open(k.Path));
                 m.Items.Add(I18n.T("이 폴더에서 큰 파일 찾기"), null, (s, e) => { _customRoot = k.Path; _rangeSel = -2; ShowPage("large"); });
+                return m;
+            };
+            top.RowActivated += r => { if (r.Tag is FEntry f) Select(f.Path); };
+            top.RowMenu = r =>
+            {
+                if (!(r.Tag is FEntry f)) return null;
+                var m = new ContextMenuStrip { Renderer = new TMenuRenderer() };
+                m.Items.Add(I18n.T("탐색기에서 보기"), null, (s, e) => Select(f.Path));
                 return m;
             };
             Show();
             return page;
         }
         static bool _syncing;
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, string l);
+        /// <summary>입력칸 안내 글자 (EM_SETCUEBANNER)</summary>
+        static void Cue(TextBox b, string text) { if (b.IsHandleCreated) SendMessage(b.Handle, 0x1501, (IntPtr)1, text); else b.HandleCreated += (s, e) => SendMessage(b.Handle, 0x1501, (IntPtr)1, text); }
+        static void Select(string path) { try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + path + "\""); } catch { } }
         static string Pct(long v, long total) => (v * 100.0 / total).ToString(v * 100.0 / total < 10 ? "0.0" : "0") + "%";
 
         // ── 설정 ──
@@ -662,12 +857,43 @@ namespace StoraNow
                 new ProgramInfo { Name = "Adobe Photoshop 2025", Publisher = "Adobe Inc.", Version = "26.0", Size = 4800L << 20, LastUsed = DateTime.Now.AddDays(-260), Installed = DateTime.Now.AddDays(-500) },
                 new ProgramInfo { Name = "Visual Studio Code", Publisher = "Microsoft Corporation", Version = "1.105.0", Size = 420L << 20, LastUsed = DateTime.Now.AddDays(-1), Installed = DateTime.Now.AddDays(-300) },
             };
-            var tr = new DirTree("C:\\");
-            var root = new DirTree.Node { Path = "C:\\", Scanned = DateTime.Now };
-            foreach (var (n, gb) in new[] { ("Windows", 28.0), ("Program Files", 41.5), ("Users", 120.2), ("Program Files (x86)", 12.1), ("ProgramData", 6.4), ("$Recycle.Bin", 1.2) })
-            { var k = new DirTree.Node { Path = "C:\\" + n, Size = (long)(gb * (1L << 30)), Files = (int)(gb * 3100), Scanned = DateTime.Now }; root.Kids.Add(k); root.Size += k.Size; root.Files += k.Files; tr.Map[k.Path] = k; }
-            root.Own = 18L << 30; root.OwnFiles = 4; root.Size += root.Own;
-            tr.Map[root.Path] = root; _trees[tr.Root] = tr; _mapDir = "C:\\";
+            // 폴더 크기 (나무): 몇 단계 펼친 모습이 보이게
+            var tr = new DirTree("C:\\") { Cluster = 4096 };
+            var rnd7 = new Random(7);
+            DirTree.Node Mk(DirTree.Node par, string name, double gb, int files)
+            {
+                var k = new DirTree.Node { Path = par == null ? name : (par.Path.EndsWith("\\") ? par.Path : par.Path + "\\") + name, Parent = par, Scanned = DateTime.Now,
+                    Own = (long)(gb * (1L << 30)), OwnFiles = files, Latest = DateTime.Now.AddHours(-rnd7.Next(1, 900)) };
+                k.OwnAlloc = k.Own + files * 2048L; tr.Map[k.Path] = k; par?.Kids.Add(k);
+                return k;
+            }
+            var root = Mk(null, "C:\\", 0.02, 4);
+            var users = Mk(root, "Users", 0, 2); var me = Mk(users, "Studio", 0.3, 40);
+            Mk(Mk(me, "Videos", 2.1, 120), "Captures", 54.6, 812); Mk(me, "Downloads", 18.4, 2310); Mk(me, "Documents", 6.2, 15400); Mk(me, "Pictures", 22.8, 31200);
+            var appd = Mk(me, "AppData", 1.1, 900); Mk(appd, "Local", 19.7, 182000); Mk(appd, "Roaming", 4.3, 41000);
+            Mk(users, "Public", 0.4, 120);
+            var pf = Mk(root, "Program Files", 0.1, 10); Mk(pf, "Steam", 162.4, 48300); Mk(pf, "Adobe", 9.8, 21000); Mk(pf, "Microsoft Office", 4.1, 12000);
+            Mk(root, "Program Files (x86)", 12.1, 37000); Mk(root, "ProgramData", 6.4, 52000);
+            var win = Mk(root, "Windows", 3.2, 2100); Mk(win, "WinSxS", 11.9, 98000); Mk(win, "System32", 7.6, 21000); Mk(win, "SoftwareDistribution", 3.4, 1300);
+            Mk(root, "$Recycle.Bin", 1.2, 64);
+            foreach (var n in tr.Map.Values.OrderByDescending(n => n.Path.Length).ToList())
+            {
+                n.Size += n.Own; n.Alloc += n.OwnAlloc; n.Files += n.OwnFiles;
+                if (n.Parent != null) { n.Parent.Size += n.Size; n.Parent.Alloc += n.Alloc; n.Parent.Files += n.Files; n.Parent.Dirs += n.Dirs + 1; if (n.Latest > n.Parent.Latest) n.Parent.Latest = n.Latest; }
+            }
+            tr.Exts = new List<DirTree.Ext>();
+            foreach (var (x, gb, c) in new[] { (".mp4", 61.2, 930), (".pak", 88.4, 410), (".dll", 24.7, 61000), (".jpg", 18.9, 29800), (".exe", 9.6, 3100), (".vhdx", 12.0, 2), (".png", 6.1, 22000), ("", 4.4, 9000), (".zip", 7.7, 140), (".mkv", 3.3, 12) })
+                tr.Exts.Add(new DirTree.Ext { Name = x, Size = (long)(gb * (1L << 30)), Alloc = (long)(gb * (1L << 30)) + c * 2048L, Count = c });
+            tr.Exts = tr.Exts.OrderByDescending(x => x.Size).ToList();
+            tr.Top = new List<FEntry>
+            {
+                new FEntry { Path = @"C:\Program Files\Steam\steamapps\common\Space Game\Data\world.pak", Size = 38L << 30, Write = DateTime.Now.AddDays(-3) },
+                new FEntry { Path = @"C:\Users\Studio\Videos\Captures\2026-11-30 raid.mp4", Size = 9L << 30, Write = DateTime.Now.AddDays(-9) },
+                new FEntry { Path = @"C:\Users\Studio\Downloads\ubuntu-26.04-desktop-amd64.iso", Size = 6L << 30, Write = DateTime.Now.AddDays(-40) },
+                new FEntry { Path = @"C:\Users\Studio\AppData\Local\Docker\wsl\disk\docker_data.vhdx", Size = 12L << 30, Write = DateTime.Now.AddHours(-5) },
+            }.OrderByDescending(f => f.Size).ToList();
+            _trees[tr.Root] = tr; _mapDir = "C:\\";
+            _open.Clear(); _open.Add(users.Path); _open.Add(me.Path); _open.Add(pf.Path);
         }
     }
 }

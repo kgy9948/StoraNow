@@ -58,6 +58,7 @@ namespace StoraNow
                     case "unused": return FilesCmd(a, true, cts.Token);
                     case "dupes": return DupesCmd(a, cts.Token);
                     case "size": return SizeCmd(a, cts.Token);
+                    case "tree": return TreeCmd(a, cts.Token);
                     case "programs": return ProgramsCmd();
                     case "empty": return EmptyCmd(a, cts.Token);
                     case "version": Cli.Out("StoraNow " + Kit.Version); return 0;
@@ -82,6 +83,7 @@ namespace StoraNow
                 ("unused [DIR…] [--days 365] [--min 10M] [--access]", "오래 안 쓴 파일 (--access: 접근 시간도 따짐)"),
                 ("dupes [DIR…] [--min 1M]", "중복 파일 묶음"),
                 ("size <DIR> [--top 20]", "하위 폴더 크기"),
+                ("tree <DIR> [--depth 2] [--min 100M] [--compare] [--types] [--files 20]", "폴더 나무 (할당 크기 · 폴더 수 · 예전 스냅숏과 비교 · 파일 종류 · 큰 파일)"),
                 ("programs", "설치된 프로그램 크기 · 마지막 사용"),
                 ("empty [폴더...] [--delete]", "빈 폴더 찾기 (--delete: 휴지통으로)") })
             { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
@@ -195,6 +197,54 @@ namespace StoraNow
             if (n.OwnFiles > 0) rows.Add(new[] { Kit.Size(n.Own), (n.Own * 100.0 / Math.Max(1, n.Size)).ToString("0.0") + "%", n.OwnFiles.ToString("N0"), I18n.T("(이 폴더의 파일)") });
             Cli.Table(new[] { I18n.T("크기"), "%", I18n.T("파일"), I18n.T("이름") }, rows);
             Cli.Out(I18n.F("{0} · 파일 {1}개", Kit.Size(n.Size), n.Files.ToString("N0")) + "  " + n.Path);
+            return 0;
+        }
+
+        static int TreeCmd(List<string> a, CancellationToken ct)
+        {
+            int depth = int.TryParse(Cli.Opt(a, "--depth"), out var dp) ? Math.Max(0, dp) : 2;
+            long min = ParseSize(Cli.Opt(a, "--min"), 100L << 20);
+            bool compare = Cli.Flag(a, "--compare"), types = Cli.Flag(a, "--types");
+            int files = int.TryParse(Cli.Opt(a, "--files"), out var fl) ? fl : 0;
+            string dir = a.Count > 0 ? a[0] : Environment.CurrentDirectory;
+            if (!Directory.Exists(dir)) { Cli.Err(I18n.F("폴더가 없습니다: {0}", dir)); return 2; }
+            // 비교할 스냅숏은 이번에 훑기 전에 고름 (훑으면 새 스냅숏이 생김)
+            var prev = compare ? Snapshots.List(Path.GetFullPath(dir).Length > 3 ? Path.GetFullPath(dir).TrimEnd('\\') : Path.GetFullPath(dir)).FirstOrDefault() : null;
+            var old = prev != null ? Snapshots.Load(prev) : null;
+            var tr = DirTree.Build(dir, ct, (d, s) => Cli.Progress(Kit.Size(s) + "  " + d));
+            Cli.ProgressEnd();
+            var root = tr.RootNode;
+            long? Delta(DirTree.Node n) => old == null ? (long?)null : old.TryGetValue(n.Path, out var o) ? n.Size - o.size : n.Size;
+            var list = new List<(DirTree.Node n, int d)>();
+            void Walk(DirTree.Node n, int d) { list.Add((n, d)); if (d >= depth) return; foreach (var k in n.Kids.Where(k => k.Size >= min).OrderByDescending(k => k.Size)) Walk(k, d + 1); }
+            Walk(root, 0);
+            if (Cli.Json)
+            {
+                Cli.JsonOut(new Dictionary<string, object>
+                {
+                    ["root"] = tr.Root, ["cluster"] = tr.Cluster, ["comparedWith"] = prev?.At.ToString("o"),
+                    ["folders"] = list.Select(x => new Dictionary<string, object> { ["path"] = x.n.Path, ["depth"] = x.d, ["size"] = x.n.Size, ["allocated"] = x.n.Alloc, ["files"] = x.n.Files, ["folders"] = x.n.Dirs, ["lastChange"] = x.n.Latest == DateTime.MinValue ? null : x.n.Latest.ToString("o"), ["change"] = Delta(x.n) }).ToList(),
+                    ["types"] = types ? tr.Exts.Take(30).Select(x => new Dictionary<string, object> { ["ext"] = x.Name, ["size"] = x.Size, ["allocated"] = x.Alloc, ["files"] = x.Count }).ToList() : null,
+                    ["largest"] = files > 0 ? tr.Top.Take(files).Select(f => new Dictionary<string, object> { ["path"] = f.Path, ["size"] = f.Size }).ToList() : null
+                });
+                return 0;
+            }
+            string Sg(long? d) => d == null ? "" : d == 0 ? "0" : (d > 0 ? "+" : "-") + Kit.Size(Math.Abs(d.Value));
+            Cli.Table(new[] { I18n.T("크기"), I18n.T("할당"), I18n.T("파일"), I18n.T("폴더"), "%", old != null ? I18n.T("변화") : "", I18n.T("이름") },
+                list.Select(x => (IList<string>)new[] { Kit.Size(x.n.Size), Kit.Size(x.n.Alloc), x.n.Files.ToString("N0"), x.n.Dirs.ToString("N0"),
+                    x.n.Parent == null ? "100%" : (x.n.Size * 100.0 / Math.Max(1, x.n.Parent.Size)).ToString("0.0") + "%", Sg(Delta(x.n)), new string(' ', x.d * 2) + (x.d == 0 ? x.n.Path : Path.GetFileName(x.n.Path)) }));
+            if (types)
+            {
+                Cli.Out("");
+                Cli.Table(new[] { I18n.T("파일 종류"), I18n.T("크기"), I18n.T("파일") }, tr.Exts.Take(20).Select(x => (IList<string>)new[] { x.Name.Length == 0 ? I18n.T("(확장자 없음)") : x.Name, Kit.Size(x.Size), x.Count.ToString("N0") }));
+            }
+            if (files > 0)
+            {
+                Cli.Out("");
+                Cli.Table(new[] { I18n.T("크기"), I18n.T("파일") }, tr.Top.Take(files).Select(f => (IList<string>)new[] { Kit.Size(f.Size), f.Path }));
+            }
+            Cli.Out(I18n.F("{0} · 할당 {1} · 파일 {2}개 · 폴더 {3}개", Kit.Size(root.Size), Kit.Size(root.Alloc), root.Files.ToString("N0"), root.Dirs.ToString("N0"))
+                + (prev != null ? "  · " + I18n.F("{0} 와 비교 ({1})", prev.At.ToString("MM-dd HH:mm"), Sg(Delta(root))) : compare ? "  · " + I18n.T("비교할 예전 스냅숏이 없습니다") : ""));
             return 0;
         }
 
