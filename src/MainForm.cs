@@ -148,7 +148,7 @@ namespace StoraNow
                 if (ratio > 0.9) bar.BarColor = t.Danger; else if (ratio > 0.8) bar.BarColor = t.Warn;
                 Full(card, bar);
                 Full(card, L.Text(I18n.F("{0} 사용 중 ({1}%)", Kit.Size(used), (int)Math.Round(ratio * 100)), true));
-                var map = Btn("폴더 지도"); string root = d.Name;
+                var map = Btn("폴더 크기"); string root = d.Name;
                 map.Click += (s, e) => { _mapDir = root; ShowPage("map"); };
                 var big = Btn("큰 파일");
                 big.Click += (s, e) => { var rs = Ranges(); int i = rs.FindIndex(x => x.roots != null && x.roots.Length == 1 && x.roots[0] == root); if (i >= 0) _rangeSel = i; ShowPage("large"); };
@@ -606,7 +606,6 @@ namespace StoraNow
             string Signed(long? d) => d == null ? "" : d == 0 ? "0" : (d > 0 ? "+" : "−") + Kit.Size(Math.Abs(d.Value));
             string When(DateTime d) => d == DateTime.MinValue ? "" : d.ToString("yyyy-MM-dd HH:mm");
             var depthOf = new Dictionary<DirTree.Node, int>();
-            int em = TextRenderer.MeasureText("\u2003", tree.Font).Width;
 
             void ShowTree(DirTree tr, DirTree.Node rootN)
             {
@@ -775,8 +774,12 @@ namespace StoraNow
                 if (e.Button != MouseButtons.Left) return;
                 var hit = tree.HitTest(e.Location);
                 if (hit.Item == null || !(tree.Rows[hit.Item.Index].Tag is DirTree.Node k) || !depthOf.TryGetValue(k, out int dp) || dp == 0) return;
-                int ax = hit.Item.Bounds.Left + T.Dpi(8) + dp * em;
-                if (e.X >= ax - T.Dpi(4) && e.X <= ax + em + T.Dpi(4)) Toggle(k);
+                // 그릴 때와 똑같이 잼: 테마 글꼴 · TextRenderer 기본 왼쪽 여백 · 깊이만큼의 전각 공백
+                var f = T.Cur.Font; var np = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
+                int pad = (TextRenderer.MeasureText("x", f).Width - TextRenderer.MeasureText("x", f, Size.Empty, np).Width) / 2;
+                int ind = dp == 0 ? 0 : TextRenderer.MeasureText(new string(' ', dp), f, Size.Empty, np).Width;
+                int ax = hit.Item.Bounds.Left + T.Dpi(8) + pad + ind, aw = TextRenderer.MeasureText("▸", f, Size.Empty, np).Width;
+                if (e.X >= ax - T.Dpi(6) && e.X <= ax + aw + T.Dpi(6)) Toggle(k);
             };
             tree.KeyDown += (s, e) =>
             {
