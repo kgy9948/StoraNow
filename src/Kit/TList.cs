@@ -43,6 +43,8 @@ namespace NowKit.UI
         public event Action CheckedChanged;
         public event Action<TRow> RowActivated;
         public Func<TRow, ContextMenuStrip> RowMenu;
+        /// <summary>첫 열 앞에 아이콘 그리기 (상자 크기 = 줄 높이 - 8). null 이면 없음</summary>
+        public Action<Graphics, Rectangle, TRow> IconPainter;
         int _sortCol = -1; bool _sortDesc;
         readonly List<int> _align = new List<int>();
 
@@ -176,6 +178,13 @@ namespace NowKit.UI
                 }
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
                 r.X += T.Dpi(24); r.Width -= T.Dpi(24);
+            }
+            if (e.ColumnIndex == 0 && IconPainter != null && !row.Header)
+            {
+                int sz = Math.Min(T.Dpi(20), e.Bounds.Height - T.Dpi(8));
+                IconPainter(g, new Rectangle(r.X, e.Bounds.Y + (e.Bounds.Height - sz) / 2, sz, sz), row);
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
+                r.X += sz + T.Dpi(8); r.Width -= sz + T.Dpi(8);
             }
             if (e.ColumnIndex == BarColumn && row.Bar > 0)
             {

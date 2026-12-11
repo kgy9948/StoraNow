@@ -20,6 +20,7 @@ namespace NowKit
         public string Tag = "", Url = "", Notes = "", SetupUrl, PortableUrl, Error;
         public long SetupSize, PortableSize;
         public Version Ver;
+        public DateTime Published;   // 릴리스 날짜 (API 로 읽었을 때만)
         public string VerText => Ver?.ToString(3) ?? Tag;
         public List<KeyValuePair<string, string>> Assets = new List<KeyValuePair<string, string>>();
     }
@@ -64,6 +65,7 @@ namespace NowKit
                         r.Ver = Parse(r.Tag);
                         r.Url = MiniJson.Str(j, "html_url") ?? r.Url;
                         r.Notes = MiniJson.Str(j, "body") ?? "";
+                        if (DateTime.TryParse(MiniJson.Str(j, "published_at") ?? "", null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var pub)) r.Published = pub;
                         foreach (var a in MiniJson.Arr(MiniJson.Get(j, "assets")) ?? new List<object>())
                         {
                             string n = MiniJson.Str(a, "name") ?? "", u = MiniJson.Str(a, "browser_download_url");
